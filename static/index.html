@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Medicine Search</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    input, select, button { padding: 8px; margin: 5px; }
+    #results { margin-top: 20px; }
+    .card {
+      border: 1px solid #ddd;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+      background: #f9f9f9;
+    }
+    .card h3 { margin: 0; color: #2c3e50; }
+    .card small { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>💊 Medicine Search</h1>
+  <div>
+    <input id="query" type="text" placeholder="Enter medicine name..." size="40">
+    <select id="mode">
+      <option value="prefix">Prefix</option>
+      <option value="substring">Substring</option>
+      <option value="fulltext">Full Text</option>
+      <option value="fuzzy">Fuzzy</option>
+    </select>
+    <button onclick="search()">Search</button>
+  </div>
+
+  <div id="results"></div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000"; // Backend URL
+
+    async function search() {
+      const q = document.getElementById("query").value.trim();
+      const mode = document.getElementById("mode").value;
+      const resultsDiv = document.getElementById("results");
+      resultsDiv.innerHTML = "<p>Searching...</p>";
+
+      if (!q) {
+        resultsDiv.innerHTML = "<p>Please enter a query</p>";
+        return;
+      }
+
+      try {
+        const resp = await fetch(`${API_BASE}/search/${mode}?q=${encodeURIComponent(q)}&limit=20`);
+        if (!resp.ok) throw new Error("API error " + resp.status);
+        const data = await resp.json();
+
+        if (data.length === 0) {
+          resultsDiv.innerHTML = "<p>No results found.</p>";
+          return;
+        }
+
+        resultsDiv.innerHTML = data.map(item => `
+          <div class="card">
+            <h3>${item.name || "Unknown"}</h3>
+            <small>SKU: ${item.sku_id || "-"} | Type: ${item.type || "-"}</small>
+            <p><b>Manufacturer:</b> ${item.manufacturer_name || "-"}<br>
+               <b>Marketer:</b> ${item.marketer_name || "-"}<br>
+               <b>Composition:</b> ${item.short_composition || "-"}</p>
+            <p><b>Price:</b> ${item.price || "-"} | 
+               <b>Available:</b> ${item.available ? "✅" : "❌"}</p>
+          </div>
+        `).join("");
+      } catch (err) {
+        resultsDiv.innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
